@@ -1,0 +1,8 @@
+.build/
+build/
+.swiftpm/
+.DS_Store
+.dev/
+node_modules/
+desktop/dist/
+desktop/vendor/

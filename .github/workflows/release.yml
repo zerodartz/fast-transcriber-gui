@@ -1,0 +1,120 @@
+name: Build Windows and Linux apps
+
+# Builds the installers, runs the packaged app through a real transcription on each
+# system, and keeps pictures of its window. A tag like v1.0.0 also publishes a release.
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-22.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: desktop
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+
+      - run: npm ci
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Get ffmpeg
+        run: npm run fetch-ffmpeg
+
+      # The speech library needs Microsoft's C++ runtime. Most PCs have it, a fresh one
+      # may not, so it travels with the app.
+      - name: Carry the Visual C++ runtime (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          for dll in vcruntime140.dll vcruntime140_1.dll msvcp140.dll; do
+            cp "/c/Windows/System32/$dll" node_modules/sherpa-onnx-win-x64/
+          done
+
+      - name: Build installers
+        run: npx electron-builder --publish never
+
+      - name: Run the packaged app (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          PT_SMOKE_DIR: ${{ runner.temp }}\smoke
+          PT_DATA_DIR: ${{ runner.temp }}\data
+          PT_SMOKE_FILE: ${{ github.workspace }}\desktop\test\fixtures\sample-en.wav
+        run: |
+          $app = Start-Process -FilePath "dist\win-unpacked\Parakeet Transcriber.exe" -PassThru -Wait
+          Get-ChildItem $env:PT_SMOKE_DIR
+          if (Test-Path "$env:PT_SMOKE_DIR\summary.txt") { Get-Content "$env:PT_SMOKE_DIR\summary.txt" }
+          exit $app.ExitCode
+
+      - name: Run the packaged app (Linux)
+        if: runner.os == 'Linux'
+        env:
+          PT_SMOKE_DIR: ${{ runner.temp }}/smoke
+          PT_DATA_DIR: ${{ runner.temp }}/data
+          PT_SMOKE_FILE: ${{ github.workspace }}/desktop/test/fixtures/sample-en.wav
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb
+          xvfb-run -a -s "-screen 0 1280x900x24" dist/linux-unpacked/parakeet-transcriber --no-sandbox
+          cat "$PT_SMOKE_DIR/summary.txt"
+
+      - name: Keep the window pictures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: window-${{ runner.os }}
+          path: ${{ runner.temp }}/smoke
+          if-no-files-found: warn
+
+      - name: Keep the installers
+        uses: actions/upload-artifact@v4
+        with:
+          name: installers-${{ runner.os }}
+          path: |
+            desktop/dist/*.exe
+            desktop/dist/*.AppImage
+            desktop/dist/*.deb
+          if-no-files-found: error
+
+  publish:
+    name: Publish the release
+    # Only for a version tag, and only when both systems built and passed their run.
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: desktop
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: installers-*
+          merge-multiple: true
+          path: dist
+      - run: ls -la dist
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          body: |
+            **Windows:** download `Parakeet-Transcriber-Setup.exe` and open it. Windows shows a
+            "Windows protected your PC" screen because the app is not signed: choose
+            **More info**, then **Run anyway**.
+
+            **Linux:** download the `.AppImage` (mark it executable, then run it) or the `.deb`.
+
+            The models (about 700 MB) download by themselves the first time the app opens.

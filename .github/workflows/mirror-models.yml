@@ -1,0 +1,78 @@
+name: Mirror the models
+
+# Copies every model file the apps need into the "models-v1" release of this repo, so the
+# apps keep working if the original hosts ever go away. Run by hand, once per model version.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  TAG: models-v1
+
+jobs:
+  desktop:
+    name: Windows and Linux models (ONNX)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Download from the sherpa-onnx releases
+        run: |
+          set -euo pipefail
+          base=https://github.com/k2-fsa/sherpa-onnx/releases/download
+          mkdir -p out work && cd work
+          curl -fL --retry 3 -O "$base/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-ultra-int8.tar.bz2"
+          curl -fL --retry 3 -O "$base/speaker-segmentation-models/sherpa-onnx-pyannote-segmentation-3-0.tar.bz2"
+          curl -fL --retry 3 -o ../out/speaker-embedding.onnx "$base/speaker-recongition-models/wespeaker_en_voxceleb_resnet34_LM.onnx"
+          tar xjf sherpa-onnx-nemo-parakeet-tdt-0.6b-ultra-int8.tar.bz2
+          tar xjf sherpa-onnx-pyannote-segmentation-3-0.tar.bz2
+          ultra=sherpa-onnx-nemo-parakeet-tdt-0.6b-ultra-int8
+          cp "$ultra/encoder.int8.onnx" ../out/parakeet-ultra.encoder.int8.onnx
+          cp "$ultra/decoder.int8.onnx" ../out/parakeet-ultra.decoder.int8.onnx
+          cp "$ultra/joiner.int8.onnx" ../out/parakeet-ultra.joiner.int8.onnx
+          cp "$ultra/tokens.txt" ../out/parakeet-ultra.tokens.txt
+          cp sherpa-onnx-pyannote-segmentation-3-0/model.onnx ../out/speaker-segmentation.onnx
+      - name: Check every file against what the app expects
+        run: |
+          set -euo pipefail
+          node desktop/scripts/checksums.js > out/SHA256SUMS-desktop.txt
+          cd out && sha256sum -c SHA256SUMS-desktop.txt
+      - name: Publish
+        run: |
+          set -euo pipefail
+          cp NOTICE.md out/CREDITS.md
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --latest=false \
+            --title "Models (v1)" \
+            --notes "Copies of the model files the apps download on first launch. Credits and licences are in CREDITS.md."
+          gh release upload "$TAG" out/* --clobber
+
+  mac:
+    name: Mac models (CoreML)
+    needs: desktop
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the Mac app
+        run: |
+          swift --version
+          swift build -c release
+      - name: Let the app download its models
+        run: .build/release/ParakeetTranscriber --fetch-models
+      - name: Zip each model folder
+        run: |
+          set -euo pipefail
+          models="$HOME/Library/Application Support/FluidAudio/Models"
+          ls -la "$models"
+          mkdir out
+          for name in parakeet-ultra-coreml speaker-diarization-coreml parakeet-ctc-110m-coreml; do
+            ditto -c -k --keepParent "$models/$name" "out/$name.zip"
+          done
+          cd out && shasum -a 256 *.zip > SHA256SUMS-mac.txt && cat SHA256SUMS-mac.txt && ls -la
+      - name: Publish
+        run: gh release upload "$TAG" out/* --clobber

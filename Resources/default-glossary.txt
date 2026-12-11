@@ -1,0 +1,22 @@
+# One term per line, spelled the way it should appear in the transcript.
+# After a colon you can list ways it gets misheard, separated by commas.
+# Those are always replaced with the term, so only list unmistakable ones.
+#
+# Starter list taken from your Resolve vs Parakeet comparison. Edit freely.
+
+Zcash: Ccash, C cash, C catch
+ZEC
+Zodl: Zotol, Zottle, Zotl
+Zashi
+ZCG
+librustzcash
+ZK AV Club: zkav, CKAB, CKV
+shielded pool: Shila pool, Sheila Putin
+NU 6.1
+Tachyon
+Kris Nuttycombe: Chris Nodicum
+Swihart: Swahart, Swehart
+Zancas: Sankas
+Daira-Emma
+str4d
+Pacu: Paku
