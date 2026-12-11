@@ -7,7 +7,7 @@ const http = require('http');
 const os = require('os');
 const path = require('path');
 const { execFileSync } = require('child_process');
-const { ModelStore } = require('../src/main/models');
+const { ModelStore, TAR } = require('../src/main/models');
 
 const sha = (text) => crypto.createHash('sha256').update(text).digest('hex');
 const CONTENT = { 'a.onnx': 'A'.repeat(5000), 'tokens.txt': 'tok\n', 'b.onnx': 'BBBB' };
@@ -51,7 +51,8 @@ function tarball(files) {
   const dir = tmp();
   fs.mkdirSync(path.join(dir, 'pack'));
   for (const [name, body] of Object.entries(files)) fs.writeFileSync(path.join(dir, 'pack', name), body);
-  execFileSync('tar', ['-czf', path.join(dir, 'pack.tar.gz'), '-C', dir, 'pack']);
+  // The same tar the app uses: on Windows a different one on the PATH cannot read C:\\ paths.
+  execFileSync(TAR, ['-czf', path.join(dir, 'pack.tar.gz'), '-C', dir, 'pack']);
   return fs.readFileSync(path.join(dir, 'pack.tar.gz'));
 }
 

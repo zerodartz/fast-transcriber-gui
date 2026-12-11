@@ -309,4 +309,4 @@ function counter(report) {
   };
 }
 
-module.exports = { ModelStore, sha256File, ARCHIVE };
+module.exports = { ModelStore, sha256File, ARCHIVE, TAR };
