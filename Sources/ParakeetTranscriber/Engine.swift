@@ -14,7 +14,7 @@ enum Engine {
     static let version: AsrModelVersion = .ultra
     static let downloadSize = "about 630 MB"
 
-    /// Where the model is kept: ~/Library/Application Support/FluidAudio/Models/parakeet-ultra-coreml
+    /// Where the model is kept: ~/Library/Application Support/FluidAudio/Models/parakeet-ultra
     static var modelDirectory: URL {
         AsrModels.defaultCacheDirectory(for: version)
     }
@@ -115,7 +115,7 @@ enum Engine {
     /// Where the speaker detection model is kept, next to the speech model.
     static var speakerModelDirectory: URL {
         OfflineDiarizerModels.defaultModelsDirectory()
-            .appendingPathComponent("speaker-diarization-coreml", isDirectory: true)
+            .appendingPathComponent("speaker-diarization", isDirectory: true)
     }
 
     /// Loads the speaker detection model, downloading it once if it is not on disk.

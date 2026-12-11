@@ -9,7 +9,7 @@ struct ModelSourceError: LocalizedError {
 /// Other places the models can come from when the original host cannot be reached.
 ///
 /// A source is a web folder that holds one zip per model, named after the model's folder
-/// (`parakeet-ultra-coreml.zip`, `speaker-diarization-coreml.zip`,
+/// (`parakeet-ultra.zip`, `speaker-diarization.zip`,
 /// `parakeet-ctc-110m-coreml.zip`). The project keeps such a folder as a GitHub release.
 /// A link that ends in `.zip` is taken as the speech model alone.
 enum ModelMirror {

@@ -78,7 +78,7 @@ jobs:
           models="$HOME/Library/Application Support/FluidAudio/Models"
           ls -la "$models"
           mkdir out
-          for name in parakeet-ultra-coreml speaker-diarization-coreml parakeet-ctc-110m-coreml; do
+          for name in parakeet-ultra speaker-diarization parakeet-ctc-110m-coreml; do
             ditto -c -k --keepParent "$models/$name" "out/$name.zip"
           done
           cd out && shasum -a 256 *.zip > SHA256SUMS-mac.txt && cat SHA256SUMS-mac.txt && ls -la

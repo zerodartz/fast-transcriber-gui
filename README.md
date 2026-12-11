@@ -140,7 +140,7 @@ transcription starts as soon as the model is ready.
 The model is stored on disk here:
 
 ```
-~/Library/Application Support/FluidAudio/Models/parakeet-ultra-coreml
+~/Library/Application Support/FluidAudio/Models/parakeet-ultra
 ```
 
 Once it is there, the app switches the speech library to offline mode before
@@ -148,7 +148,7 @@ loading anything, so it makes no network requests at all. Audio never leaves
 the Mac.
 
 Speaker detection and the glossary each use a small extra model, kept next to
-it in `speaker-diarization-coreml` and `parakeet-ctc-110m-coreml`. They are
+it in `speaker-diarization` and `parakeet-ctc-110m-coreml`. They are
 downloaded once in the same way. The glossary model is only fetched when the
 glossary has terms.
 

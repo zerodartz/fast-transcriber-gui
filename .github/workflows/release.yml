@@ -80,6 +80,23 @@ jobs:
           xvfb-run -a -s "-screen 0 1280x900x24" dist/linux-unpacked/parakeet-transcriber --no-sandbox
           cat "$PT_SMOKE_DIR/summary.txt"
 
+      # The pictures also go to a "build-check" release, where they can be opened directly.
+      - name: Publish the window pictures for review
+        if: always()
+        working-directory: ${{ runner.temp }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ -d smoke ] || exit 0
+          mkdir -p pictures
+          for file in smoke/*.png smoke/*.txt; do
+            [ -e "$file" ] && cp "$file" "pictures/${{ runner.os }}-$(basename "$file")"
+          done
+          gh release create build-check -R "${{ github.repository }}" --prerelease --latest=false \
+            --title "Build check pictures" \
+            --notes "Pictures of the app window taken by the latest build run. Not a download." || true
+          gh release upload build-check -R "${{ github.repository }}" pictures/* --clobber
+
       - name: Keep the window pictures
         if: always()
         uses: actions/upload-artifact@v4
