@@ -1,0 +1,27 @@
+name: Check the Mac model mirror
+
+# Proves the Mac app can set itself up from the mirror alone: on a clean Mac it is given
+# the mirror as its Model Source link and must get all three models from there.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      # This repository uses SHA-256 commit names, which actions/checkout@v4 cannot fetch.
+      - name: Get the code
+        run: git clone --depth 1 --branch "${{ github.ref_name }}" "https://github.com/${{ github.repository }}.git" .
+      - name: Build the Mac app
+        run: swift build -c release
+      - name: Paste the mirror as the Model Source link
+        run: defaults write ParakeetTranscriber modelSource "https://github.com/${{ github.repository }}/releases/download/models-v1"
+      - name: Let the app download and load its models
+        run: |
+          set -euo pipefail
+          .build/release/ParakeetTranscriber --fetch-models | tee fetched.txt
+          count=$(grep -c "from your link" fetched.txt || true)
+          echo "Models taken from the mirror: $count of 3"
+          [ "$count" -eq 3 ]

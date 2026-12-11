@@ -37,6 +37,7 @@ enum ModelMirror {
         if !custom.isEmpty {
             do {
                 try await fetch(directory: directory, from: custom, onPhase: onPhase)
+                print("Model \(directory.lastPathComponent): from your link")
                 return
             } catch {
                 problems.append("your link: \(error.localizedDescription)")
@@ -44,12 +45,14 @@ enum ModelMirror {
         }
         do {
             try await original()
+            print("Model \(directory.lastPathComponent): from the original host")
             return
         } catch {
             problems.append("original host: \(error.localizedDescription)")
         }
         do {
             try await fetch(directory: directory, from: defaultBase, onPhase: onPhase)
+            print("Model \(directory.lastPathComponent): from the GitHub mirror")
             return
         } catch {
             problems.append("GitHub mirror: \(error.localizedDescription)")
